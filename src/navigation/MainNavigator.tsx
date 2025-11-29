@@ -1,57 +1,132 @@
-// src/navigation/MainNavigator.tsx
+// src/navigation/MainNavigator.tsx - ROLE-BASED NAVIGATION
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuthStore } from '../stores/auth.store';
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+
+// Import screens
 import { HomeScreen } from '../screens/main/HomeScreen';
 import { ScanScreen } from '../screens/main/ScanScreen';
 import { CartScreen } from '../screens/main/CartScreen';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
-import { useCartStore } from '../stores/cart.store';
+import { StoreDashboardScreen } from '../screens/store/StoreDashboardScreen';
+import { AffiliateDashboardScreen } from '../screens/affiliate/AffiliateDashboardScreen';
 
-export type MainTabParamList = {
-  Home: undefined;
-  Scan: undefined;
-  Cart: undefined;
-  Profile: undefined;
-};
-
-const Tab = createBottomTabNavigator<MainTabParamList>();
+const Tab = createBottomTabNavigator();
 
 export const MainNavigator = () => {
-  const { itemCount } = useCartStore();
+  const { user } = useAuthStore();
+  const [userRole, setUserRole] = useState<string>('customer');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadUserRole();
+  }, [user]);
+
+  const loadUserRole = async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      if (data) {
+        setUserRole(data.role || 'customer');
+      }
+    } catch (error) {
+      console.error('Error loading user role:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return null; // Or a loading spinner
+  }
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName: keyof typeof Ionicons.glyphMap = 'home';
-
-          if (route.name === 'Home') {
-            iconName = focused ? 'home' : 'home-outline';
-          } else if (route.name === 'Scan') {
-            iconName = focused ? 'scan' : 'scan-outline';
-          } else if (route.name === 'Cart') {
-            iconName = focused ? 'cart' : 'cart-outline';
-          } else if (route.name === 'Profile') {
-            iconName = focused ? 'person' : 'person-outline';
-          }
-
-          return <Ionicons name={iconName} size={size} color={color} />;
-        },
+      screenOptions={{
         tabBarActiveTintColor: '#007AFF',
-        tabBarInactiveTintColor: 'gray',
-        headerShown: true,
-      })}
+        tabBarInactiveTintColor: '#8E8E93',
+        headerShown: false,
+      }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Scan" component={ScanScreen} />
-      <Tab.Screen 
-        name="Cart" 
-        component={CartScreen}
+      {/* Customer Tabs - Everyone sees these */}
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
         options={{
-          tabBarBadge: itemCount > 0 ? itemCount : undefined,
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="home" size={size} color={color} />
+          ),
         }}
       />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+
+      <Tab.Screen
+        name="Scan"
+        component={ScanScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="scan" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tab.Screen
+        name="Cart"
+        component={CartScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="cart" size={size} color={color} />
+          ),
+        }}
+      />
+
+      {/* Store Owner Tab - Only for store owners */}
+      {(userRole === 'store_owner' || userRole === 'admin') && (
+        <Tab.Screen
+          name="Store"
+          component={StoreDashboardScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="storefront" size={size} color={color} />
+            ),
+            title: 'My Store',
+          }}
+        />
+      )}
+
+      {/* Affiliate Tab - Only for affiliates */}
+      {(userRole === 'affiliate' || userRole === 'admin') && (
+        <Tab.Screen
+          name="Affiliate"
+          component={AffiliateDashboardScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="star" size={size} color={color} />
+            ),
+          }}
+        />
+      )}
+
+      {/* Profile Tab - Everyone sees this */}
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person" size={size} color={color} />
+          ),
+        }}
+      />
     </Tab.Navigator>
   );
 };

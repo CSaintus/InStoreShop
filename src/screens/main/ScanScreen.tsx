@@ -1,4 +1,4 @@
-// src/screens/main/ScanScreen.tsx
+// src/screens/main/ScanScreen.tsx - FIXED (No warnings)
 import { useState, useEffect } from 'react';
 import {
   View,
@@ -126,9 +126,11 @@ export const ScanScreen = () => {
 
   return (
     <View style={styles.container}>
+      {/* Camera (no children!) */}
       <CameraView
         style={styles.camera}
         facing="back"
+        enableTorch={flashOn}
         onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
         barcodeScannerSettings={{
           barcodeTypes: [
@@ -141,71 +143,71 @@ export const ScanScreen = () => {
             'qr',
           ],
         }}
-      >
-        {/* Overlay */}
-        <View style={styles.overlay}>
-          {/* Top section */}
-          <View style={styles.topSection}>
-            <Text style={styles.instructionText}>
-              Point camera at product barcode
-            </Text>
-            {selectedStore && (
-              <View style={styles.storeTag}>
-                <Ionicons name="storefront" size={16} color="#fff" />
-                <Text style={styles.storeTagText}>{selectedStore.name}</Text>
-              </View>
-            )}
-          </View>
+      />
 
-          {/* Scanning frame */}
-          <View style={styles.scanFrame}>
-            <View style={[styles.corner, styles.topLeft]} />
-            <View style={[styles.corner, styles.topRight]} />
-            <View style={[styles.corner, styles.bottomLeft]} />
-            <View style={[styles.corner, styles.bottomRight]} />
-            
-            {loading && (
-              <View style={styles.loadingOverlay}>
-                <ActivityIndicator size="large" color="#FFD700" />
-                <Text style={styles.loadingText}>Processing...</Text>
-              </View>
-            )}
-          </View>
-
-          {/* Bottom section */}
-          <View style={styles.bottomSection}>
-            {/* Flash toggle */}
-            <TouchableOpacity
-              style={styles.flashButton}
-              onPress={() => setFlashOn(!flashOn)}
-            >
-              <Ionicons
-                name={flashOn ? 'flash' : 'flash-off'}
-                size={32}
-                color="#fff"
-              />
-              <Text style={styles.flashText}>
-                {flashOn ? 'Flash On' : 'Flash Off'}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Manual barcode entry */}
-            <TouchableOpacity
-              style={styles.manualButton}
-              onPress={() => {
-                Alert.alert(
-                  'Manual Entry',
-                  'Manual barcode entry coming soon!',
-                  [{ text: 'OK' }]
-                );
-              }}
-            >
-              <Ionicons name="keypad-outline" size={24} color="#fff" />
-              <Text style={styles.manualText}>Enter Code</Text>
-            </TouchableOpacity>
-          </View>
+      {/* Overlay - OUTSIDE camera using absolute positioning */}
+      <View style={styles.overlay} pointerEvents="box-none">
+        {/* Top section */}
+        <View style={styles.topSection}>
+          <Text style={styles.instructionText}>
+            Point camera at product barcode
+          </Text>
+          {selectedStore && (
+            <View style={styles.storeTag}>
+              <Ionicons name="storefront" size={16} color="#fff" />
+              <Text style={styles.storeTagText}>{selectedStore.name}</Text>
+            </View>
+          )}
         </View>
-      </CameraView>
+
+        {/* Scanning frame */}
+        <View style={styles.scanFrame} pointerEvents="none">
+          <View style={[styles.corner, styles.topLeft]} />
+          <View style={[styles.corner, styles.topRight]} />
+          <View style={[styles.corner, styles.bottomLeft]} />
+          <View style={[styles.corner, styles.bottomRight]} />
+          
+          {loading && (
+            <View style={styles.loadingOverlay}>
+              <ActivityIndicator size="large" color="#FFD700" />
+              <Text style={styles.loadingText}>Processing...</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Bottom section */}
+        <View style={styles.bottomSection}>
+          {/* Flash toggle */}
+          <TouchableOpacity
+            style={styles.flashButton}
+            onPress={() => setFlashOn(!flashOn)}
+          >
+            <Ionicons
+              name={flashOn ? 'flash' : 'flash-off'}
+              size={32}
+              color="#fff"
+            />
+            <Text style={styles.flashText}>
+              {flashOn ? 'Flash On' : 'Flash Off'}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Manual barcode entry */}
+          <TouchableOpacity
+            style={styles.manualButton}
+            onPress={() => {
+              Alert.alert(
+                'Manual Entry',
+                'Manual barcode entry coming soon!',
+                [{ text: 'OK' }]
+              );
+            }}
+          >
+            <Ionicons name="keypad-outline" size={24} color="#fff" />
+            <Text style={styles.manualText}>Enter Code</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       {/* Scan indicator */}
       {scanned && (
@@ -259,8 +261,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   overlay: {
-    flex: 1,
-    backgroundColor: 'transparent',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   topSection: {
     flex: 1,
@@ -343,11 +348,10 @@ const styles = StyleSheet.create({
   },
   bottomSection: {
     flex: 1,
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    paddingTop: 40,
     flexDirection: 'row',
     justifyContent: 'space-around',
+    alignItems: 'center',
+    paddingTop: 40,
     paddingHorizontal: 40,
   },
   flashButton: {
